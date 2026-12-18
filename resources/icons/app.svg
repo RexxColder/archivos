@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2724"/>
+      <stop offset="1" stop-color="#151413"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.55">
+      <stop offset="0" stop-color="#ff8a1f" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ff8a1f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f39a3d"/>
+      <stop offset="1" stop-color="#d96c12"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb347"/>
+      <stop offset="0.55" stop-color="#f78c1e"/>
+      <stop offset="1" stop-color="#e8720c"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+  <rect width="128" height="128" rx="29" fill="url(#bg)"/>
+  <rect width="128" height="128" rx="29" fill="url(#glow)"/>
+  <rect x="1.2" y="1.2" width="125.6" height="125.6" rx="28" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2.4"/>
+
+  <g filter="url(#shadow)">
+    <!-- parte trasera con pestaña -->
+    <path d="M20 38a8 8 0 0 1 8-8h19.5a7 7 0 0 1 5.2 2.3l6.3 6.7H100a8 8 0 0 1 8 8v38a10 10 0 0 1-10 10H30a10 10 0 0 1-10-10Z" fill="url(#back)"/>
+    <!-- lengüeta interior más oscura -->
+    <path d="M20 48h88v9H20Z" fill="#b85a0b" opacity="0.55"/>
+    <!-- frente sólido -->
+    <path d="M14 57a9 9 0 0 1 9-9h82a9 9 0 0 1 9 9l-4.6 35.2A11 11 0 0 1 98.5 101h-69A11 11 0 0 1 18.6 92.2Z" fill="url(#front)"/>
+    <!-- brillo superior del frente -->
+    <path d="M14.8 56a9 9 0 0 1 8.2-8h82a9 9 0 0 1 8.2 8l-.2 1.6H15Z" fill="url(#sheen)"/>
+    <!-- borde inferior sutil -->
+    <path d="M20 93.5A9.6 9.6 0 0 0 29.5 100h69a9.6 9.6 0 0 0 9.5-6.5" fill="none" stroke="#9c4a06" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+</svg>

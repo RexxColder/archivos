@@ -1,0 +1,16 @@
+# Builds
+/build/
+/build-*/
+CMakeUserPresets.json
+compile_commands.json
+*.user
+
+# Copias de trabajo de subagentes (no forman parte del repo)
+/staging/
+
+# Temporales / sistema
+*.o
+*.swp
+*~
+.DS_Store
+.cache/

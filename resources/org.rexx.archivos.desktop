@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos
+GenericName=File Manager
+GenericName[es]=Gestor de archivos
+Comment=Explorador de archivos
+Comment[es]=Explorador de archivos
+Exec=archivos %U
+Icon=org.kde.dolphin
+Terminal=false
+Categories=Qt;KDE;System;FileTools;FileManager;
+MimeType=inode/directory;
+InitialPreference=10
+StartupNotify=true
+StartupWMClass=archivos
+Keywords=files;file management;file browsing;Explorer;Finder;carpetas;administrador de archivos;ficheros;
+Keywords[es]=gestión de archivos;exploración de archivos;carpetas;administrador de archivos;ficheros;explorador;
+X-KDE-Shortcuts=Meta+E

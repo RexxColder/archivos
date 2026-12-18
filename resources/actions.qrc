@@ -1,0 +1,18 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+<qresource prefix="/icons">
+  <file alias="i-act-open.svg">actions/i-act-open.svg</file>
+  <file alias="i-act-openwith.svg">actions/i-act-openwith.svg</file>
+  <file alias="i-act-copy.svg">actions/i-act-copy.svg</file>
+  <file alias="i-act-cut.svg">actions/i-act-cut.svg</file>
+  <file alias="i-act-paste.svg">actions/i-act-paste.svg</file>
+  <file alias="i-act-rename.svg">actions/i-act-rename.svg</file>
+  <file alias="i-act-batch.svg">actions/i-act-batch.svg</file>
+  <file alias="i-act-path.svg">actions/i-act-path.svg</file>
+  <file alias="i-act-delete.svg">actions/i-act-delete.svg</file>
+  <file alias="i-act-props.svg">actions/i-act-props.svg</file>
+  <file alias="i-act-newfolder.svg">actions/i-act-newfolder.svg</file>
+  <file alias="i-act-selectall.svg">actions/i-act-selectall.svg</file>
+  <file alias="i-act-refresh.svg">actions/i-act-refresh.svg</file>
+</qresource>
+</RCC>

@@ -1,0 +1,12 @@
+# Override del usuario para que la activación D-Bus de org.freedesktop.FileManager1
+# (archivo de sistema /usr/share/dbus-1/services/org.kde.dolphin.FileManager1.service,
+# que apunta a plasma-dolphin.service) lance Archivos en vez de Dolphin.
+# Se instala en ~/.config/systemd/user/plasma-dolphin.service
+[Unit]
+Description=Archivos (servicio D-Bus org.freedesktop.FileManager1)
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=archivos --daemon
+BusName=org.freedesktop.FileManager1
+Slice=background.slice

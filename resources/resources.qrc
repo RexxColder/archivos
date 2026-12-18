@@ -1,0 +1,42 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+<qresource prefix="/icons">
+  <file alias="i-monitor.svg">icons/i-monitor.svg</file>
+  <file alias="i-home.svg">icons/i-home.svg</file>
+  <file alias="i-clock.svg">icons/i-clock.svg</file>
+  <file alias="i-doc.svg">icons/i-doc.svg</file>
+  <file alias="i-download.svg">icons/i-download.svg</file>
+  <file alias="i-image.svg">icons/i-image.svg</file>
+  <file alias="i-music.svg">icons/i-music.svg</file>
+  <file alias="i-video.svg">icons/i-video.svg</file>
+  <file alias="i-trash.svg">icons/i-trash.svg</file>
+  <file alias="i-search.svg">icons/i-search.svg</file>
+  <file alias="i-arrow-left.svg">icons/i-arrow-left.svg</file>
+  <file alias="i-arrow-right.svg">icons/i-arrow-right.svg</file>
+  <file alias="i-arrow-up.svg">icons/i-arrow-up.svg</file>
+  <file alias="i-chevron-right.svg">icons/i-chevron-right.svg</file>
+  <file alias="i-grid.svg">icons/i-grid.svg</file>
+  <file alias="i-tree.svg">icons/i-tree.svg</file>
+  <file alias="i-sun.svg">icons/i-sun.svg</file>
+  <file alias="i-moon.svg">icons/i-moon.svg</file>
+  <file alias="i-drive.svg">icons/i-drive.svg</file>
+  <file alias="i-usb.svg">icons/i-usb.svg</file>
+  <file alias="i-phone.svg">icons/i-phone.svg</file>
+  <file alias="i-globe.svg">icons/i-globe.svg</file>
+  <file alias="i-folder.svg">icons/i-folder.svg</file>
+  <file alias="i-file.svg">icons/i-file.svg</file>
+  <file alias="i-play.svg">icons/i-play.svg</file>
+  <file alias="i-archive.svg">icons/i-archive.svg</file>
+  <file alias="i-sheet.svg">icons/i-sheet.svg</file>
+  <file alias="i-code.svg">icons/i-code.svg</file>
+  <file alias="i-plus.svg">icons/i-plus.svg</file>
+  <file alias="i-sort.svg">icons/i-sort.svg</file>
+  <file alias="i-layers.svg">icons/i-layers.svg</file>
+  <file alias="i-options.svg">icons/i-options.svg</file>
+  <file alias="i-x.svg">icons/i-x.svg</file>
+  <file alias="app.svg">icons/app.svg</file>
+  <file alias="i-pin.svg">icons/i-pin.svg</file>
+  <file alias="i-dvd.svg">icons/i-dvd.svg</file>
+  <file alias="i-rj45.svg">icons/i-rj45.svg</file>
+</qresource>
+</RCC>
