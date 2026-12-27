@@ -361,11 +361,12 @@ void MainWindow::setupUi()
                             m_mounts->mount(udi);
                     });
                 }
-                if (!mounted && dev.startsWith(QStringLiteral("/dev/"))) {
+                const QString devPath = dev.startsWith(QStringLiteral("/dev/")) ? dev : QStringLiteral("/dev/") + dev;
+                if (!mounted && !dev.isEmpty()) {
                     QAction *automount = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().accent, 16)),
                                                         QStringLiteral("Agregar auto montaje…"));
-                    connect(automount, &QAction::triggered, this, [this, dev, label]() {
-                        FstabMountDialog dlg(dev, label, this);
+                    connect(automount, &QAction::triggered, this, [this, devPath, label]() {
+                        FstabMountDialog dlg(devPath, label, this);
                         if (dlg.exec() == QDialog::Accepted) {
                             QToolTip::showText(QCursor::pos(),
                                                QStringLiteral("Auto-montaje guardado en /etc/fstab · %1").arg(dlg.entry().mountPoint),

@@ -15,7 +15,7 @@
 #      como gestor de archivos por defecto de KDE.
 set -euo pipefail
 
-RELEASE_VERSION="1.1.0"
+RELEASE_VERSION="1.1.1"
 RELEASE_BASE="https://github.com/RexxColder/archivos/releases/download/v${RELEASE_VERSION}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
