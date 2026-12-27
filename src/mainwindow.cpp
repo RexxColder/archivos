@@ -374,6 +374,148 @@ void MainWindow::setupUi()
                         }
                     });
                 }
+
+                // Acciones NTFS (reparación / hibernación de Windows).
+                bool isNtfs = false;
+                if (!dev.isEmpty()) {
+                    QProcess p;
+                    p.start(QStringLiteral("lsblk"), {QStringLiteral("-no"), QStringLiteral("FSTYPE"), QStringLiteral("--"), devPath});
+                    if (p.waitForFinished(1500) && p.exitCode() == 0)
+                        isNtfs = QString::fromUtf8(p.readAllStandardOutput()).trimmed().toLower().contains(QStringLiteral("ntfs"));
+                }
+                if (isNtfs) {
+                    menu.addSeparator();
+                    QAction *ntfsFix = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().dim, 16)),
+                                                      QStringLiteral("NTFS: reparar (ntfsfix)"));
+                    connect(ntfsFix, &QAction::triggered, this, [this, devPath, mounted, udi]() {
+                        if (mounted) {
+                            QMessageBox::warning(this, QStringLiteral("Reparar NTFS"),
+                                                 QStringLiteral("Desmontá %1 antes de ejecutar ntfsfix.").arg(devPath));
+                            return;
+                        }
+                        const auto reply = QMessageBox::question(this, QStringLiteral("Reparar NTFS"),
+                            QStringLiteral("¿Ejecutar ntfsfix sobre %1?\n\nLimpia marcas de “dirty” y programa un chequeo en Windows. No borra datos, pero es una operación de reparación.").arg(devPath),
+                            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+                        if (reply != QMessageBox::Yes)
+                            return;
+
+                        auto runPriv = [](const QString &script, QString *out) -> int {
+                            QStringList argv;
+                            QProcess probe;
+                            probe.start(QStringLiteral("sudo"), {QStringLiteral("-n"), QStringLiteral("true")});
+                            const bool passwordless = probe.waitForFinished(1500) && probe.exitCode() == 0;
+                            if (passwordless)
+                                argv << QStringLiteral("sudo") << QStringLiteral("-n") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+                            else
+                                argv << QStringLiteral("pkexec") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+                            QProcess proc;
+                            proc.start(argv.first(), argv.mid(1));
+                            proc.waitForFinished(120000);
+                            if (out)
+                                *out = QString::fromUtf8(proc.readAllStandardOutput()) + QString::fromUtf8(proc.readAllStandardError());
+                            return proc.exitCode();
+                        };
+
+                        // Asegurar ntfsfix (paquete ntfsprogs en Arch; ntfs-3g en Debian).
+                        QProcess which;
+                        which.start(QStringLiteral("sh"), {QStringLiteral("-c"), QStringLiteral("command -v ntfsfix")});
+                        which.waitForFinished(1500);
+                        if (which.exitCode() != 0) {
+                            const auto install = QMessageBox::question(this, QStringLiteral("ntfsfix no encontrado"),
+                                QStringLiteral("No se encontró ntfsfix.\n\n¿Instalar el paquete necesario (ntfsprogs/ntfs-3g) ahora?"),
+                                QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
+                            if (install != QMessageBox::Yes)
+                                return;
+                            QString installCmd;
+                            if (QFileInfo::exists(QStringLiteral("/usr/bin/pacman")))
+                                installCmd = QStringLiteral("pacman -S --needed --noconfirm ntfsprogs || pacman -S --needed --noconfirm ntfs-3g");
+                            else if (QFileInfo::exists(QStringLiteral("/usr/bin/apt-get")))
+                                installCmd = QStringLiteral("apt-get update && apt-get install -y ntfs-3g");
+                            else if (QFileInfo::exists(QStringLiteral("/usr/bin/dnf")))
+                                installCmd = QStringLiteral("dnf install -y ntfsprogs ntfs-3g");
+                            else
+                                installCmd = QString();
+                            if (installCmd.isEmpty()) {
+                                QMessageBox::warning(this, QStringLiteral("Reparar NTFS"), QStringLiteral("No se detectó gestor de paquetes compatible."));
+                                return;
+                            }
+                            QString out;
+                            if (runPriv(QStringLiteral("set -e\n%1").arg(installCmd), &out) != 0) {
+                                QMessageBox::warning(this, QStringLiteral("Reparar NTFS"), QStringLiteral("No se pudo instalar ntfsfix:\n%1").arg(out.left(500)));
+                                return;
+                            }
+                        }
+
+                        QString out;
+                        const int rc = runPriv(QStringLiteral("ntfsfix -- %1").arg(QString(devPath).replace(QLatin1Char('\''), QStringLiteral("'\\''"))), &out);
+                        if (rc == 0)
+                            QMessageBox::information(this, QStringLiteral("Reparar NTFS"), QStringLiteral("ntfsfix terminó OK sobre %1.\n\n%2").arg(devPath, out.left(600)));
+                        else
+                            QMessageBox::warning(this, QStringLiteral("Reparar NTFS"), QStringLiteral("ntfsfix falló sobre %1:\n%2").arg(devPath, out.left(600)));
+                        Q_UNUSED(udi);
+                    });
+
+                    QAction *removeHiber = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().danger, 16)),
+                                                          QStringLiteral("NTFS: quitar hibernación de Windows…"));
+                    connect(removeHiber, &QAction::triggered, this, [this, devPath, mounted, udi, mountPath]() {
+                        const auto reply = QMessageBox::warning(this, QStringLiteral("Quitar hibernación NTFS"),
+                            QStringLiteral("Esto va a borrar el archivo de hibernación de Windows en %1 (remove_hiberfile).\n\n"
+                                           "⚠️ Si Windows está realmente hibernado (no solo “Inicio rápido”), vas a perder la sesión guardada.\n"
+                                           "Lo seguro es apagar Windows completamente.\n\n¿Continuar?").arg(devPath),
+                            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel);
+                        if (reply != QMessageBox::Yes)
+                            return;
+
+                        auto runPriv = [](const QString &script, QString *out) -> int {
+                            QStringList argv;
+                            QProcess probe;
+                            probe.start(QStringLiteral("sudo"), {QStringLiteral("-n"), QStringLiteral("true")});
+                            const bool passwordless = probe.waitForFinished(1500) && probe.exitCode() == 0;
+                            if (passwordless)
+                                argv << QStringLiteral("sudo") << QStringLiteral("-n") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+                            else
+                                argv << QStringLiteral("pkexec") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+                            QProcess proc;
+                            proc.start(argv.first(), argv.mid(1));
+                            proc.waitForFinished(120000);
+                            if (out)
+                                *out = QString::fromUtf8(proc.readAllStandardOutput()) + QString::fromUtf8(proc.readAllStandardError());
+                            return proc.exitCode();
+                        };
+
+                        QString out;
+                        const QString safeDev = QString(devPath).replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+                        const QString safeOrig = QString(mountPath).replace(QLatin1Char('\''), QStringLiteral("'\\''"));
+                        const QString tmpMp = QStringLiteral("/tmp/archivos-ntfs-hiber");
+                        QString script;
+                        if (mounted && !mountPath.isEmpty()) {
+                            script = QStringLiteral(
+                                         "set -e\n"
+                                         "umount -- '%1'\n"
+                                         "mkdir -p -- '%2'\n"
+                                         "ntfs-3g -o remove_hiberfile -- '%3' '%2'\n"
+                                         "umount -- '%2'\n"
+                                         "mkdir -p -- '%1'\n"
+                                         "mount -- '%1' 2>/dev/null || mount -- '%3' '%1' 2>/dev/null || true\n")
+                                         .arg(safeOrig, tmpMp, safeDev);
+                        } else {
+                            script = QStringLiteral(
+                                         "set -e\n"
+                                         "mkdir -p -- '%1'\n"
+                                         "ntfs-3g -o remove_hiberfile -- '%2' '%1'\n"
+                                         "umount -- '%1'\n")
+                                         .arg(tmpMp, safeDev);
+                        }
+                        const int rc = runPriv(script, &out);
+                        if (rc == 0)
+                            QMessageBox::information(this, QStringLiteral("Hibernación NTFS"),
+                                                     QStringLiteral("Se quitó el archivo de hibernación de %1.\nAhora debería montar en lectura/escritura.").arg(devPath));
+                        else
+                            QMessageBox::warning(this, QStringLiteral("Hibernación NTFS"),
+                                                 QStringLiteral("No se pudo quitar la hibernación de %1:\n%2").arg(devPath, out.left(700)));
+                        Q_UNUSED(udi);
+                    });
+                }
                 if (!udi.isEmpty()) {
                     menu.addSeparator();
                     QAction *unmount = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().dim, 16)),
