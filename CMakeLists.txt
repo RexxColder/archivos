@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(archivos VERSION 1.1.4 LANGUAGES CXX)
+project(archivos VERSION 1.1.5 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -31,6 +31,7 @@ qt_add_executable(archivos
     src/roundedmenu.cpp
     src/pinnededitdialog.cpp
     src/fstabmountdialog.cpp
+    src/formatdialog.cpp
     src/folderview.cpp
     src/iconprovider.cpp
     src/mountmanager.cpp
@@ -86,6 +87,7 @@ add_executable(medios-virtuales-test
     src/optionspanel.cpp
     src/pinnededitdialog.cpp
     src/fstabmountdialog.cpp
+    src/formatdialog.cpp
     src/roundedmenu.cpp
     src/folderview.cpp
     src/iconprovider.cpp
@@ -123,6 +125,7 @@ target_link_libraries(medios-virtuales-test PRIVATE
 add_executable(fstab-dialog-test
     tests/fstab_dialog_test.cpp
     src/fstabmountdialog.cpp
+    src/formatdialog.cpp
     src/theme.cpp
 )
 target_include_directories(fstab-dialog-test PRIVATE src)

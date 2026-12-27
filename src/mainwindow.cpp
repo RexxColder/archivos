@@ -46,6 +46,7 @@
 #include "appsettings.h"
 #include "batchrenamedialog.h"
 #include "fstabmountdialog.h"
+#include "formatdialog.h"
 #include "propertiesdialog.h"
 #include "roundedmenu.h"
 #include "transfermonitor.h"
@@ -514,6 +515,19 @@ void MainWindow::setupUi()
                             QMessageBox::warning(this, QStringLiteral("Hibernación NTFS"),
                                                  QStringLiteral("No se pudo quitar la hibernación de %1:\n%2").arg(devPath, out.left(700)));
                         Q_UNUSED(udi);
+                    });
+                }
+                if (!dev.isEmpty()) {
+                    QAction *formatAct = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().danger, 16)),
+                                                        QStringLiteral("Formatear partición…"));
+                    connect(formatAct, &QAction::triggered, this, [this, devPath, label, mounted]() {
+                        QString curFs;
+                        QProcess p;
+                        p.start(QStringLiteral("lsblk"), {QStringLiteral("-no"), QStringLiteral("FSTYPE"), QStringLiteral("--"), devPath});
+                        if (p.waitForFinished(1500) && p.exitCode() == 0)
+                            curFs = QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+                        FormatDialog dlg(devPath, label, curFs, mounted, this);
+                        dlg.exec();
                     });
                 }
                 if (!udi.isEmpty()) {

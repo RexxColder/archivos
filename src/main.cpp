@@ -81,7 +81,7 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("archivos"));
     QApplication::setApplicationDisplayName(QStringLiteral("Archivos"));
-    QApplication::setApplicationVersion(QStringLiteral("1.1.4"));
+    QApplication::setApplicationVersion(QStringLiteral("1.1.5"));
     QApplication::setOrganizationName(QStringLiteral("rexx"));
     QApplication::setDesktopFileName(QStringLiteral("org.rexx.archivos"));
     QApplication::setWindowIcon(appIcon());
