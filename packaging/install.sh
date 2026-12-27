@@ -4,6 +4,9 @@
 # Uso:
 #   ./packaging/install.sh [--from-source] [--uninstall]
 #
+# Si se descarga install.sh suelto del release, baja automáticamente el
+# bundle v1.1.0 con el resto de archivos a ~/.cache/archivos/.
+#
 # Hace:
 #   1. Instala las dependencias de compilación y de escritorio del sistema.
 #   2. Compila desde el código fuente (o usa el bin/ del bundle en Arch), y
@@ -12,8 +15,29 @@
 #      como gestor de archivos por defecto de KDE.
 set -euo pipefail
 
+RELEASE_VERSION="1.1.0"
+RELEASE_BASE="https://github.com/RexxColder/archivos/releases/download/v${RELEASE_VERSION}"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+if [ ! -f "$ROOT/scripts/install-user.sh" ] || [ ! -f "$ROOT/CMakeLists.txt" ]; then
+    BUNDLE_DIR="$HOME/.cache/archivos/release-v${RELEASE_VERSION}"
+    if [ ! -f "$BUNDLE_DIR/CMakeLists.txt" ]; then
+        printf '\n==> Faltan archivos del repo; descargando bundle v%s…\n' "$RELEASE_VERSION"
+        mkdir -p "$BUNDLE_DIR"
+        URL="${RELEASE_BASE}/archivos-${RELEASE_VERSION}-linux-x86_64.tar.gz"
+        if command -v curl >/dev/null 2>&1; then
+            curl -fL --max-time 180 "$URL" -o "$BUNDLE_DIR/bundle.tar.gz"
+        elif command -v wget >/dev/null 2>&1; then
+            wget -q -T 180 -O "$BUNDLE_DIR/bundle.tar.gz" "$URL"
+        else
+            echo "Se necesita curl o wget para descargar el bundle del release." >&2
+            exit 1
+        fi
+        tar -xzf "$BUNDLE_DIR/bundle.tar.gz" -C "$BUNDLE_DIR"
+    fi
+    ROOT="$BUNDLE_DIR"
+fi
 . /etc/os-release
 DISTRO_ID="${ID:-}"
 DISTRO_LIKE="${ID_LIKE:-}"
