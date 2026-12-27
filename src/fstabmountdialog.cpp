@@ -281,25 +281,38 @@ FstabMountDialog::FstabMountDialog(const QString &device, const QString &label, 
     m_fsType->setEditable(true);
     const QStringList types = {QStringLiteral("auto"), QStringLiteral("ext4"), QStringLiteral("ext3"),
                                QStringLiteral("ext2"), QStringLiteral("xfs"), QStringLiteral("btrfs"),
-                               QStringLiteral("ntfs3"), QStringLiteral("vfat"), QStringLiteral("exfat"),
-                               QStringLiteral("f2fs"), QStringLiteral("udf"), QStringLiteral("iso9660")};
+                               QStringLiteral("ntfs3"), QStringLiteral("ntfs-3g"), QStringLiteral("vfat"),
+                               QStringLiteral("exfat"), QStringLiteral("f2fs"), QStringLiteral("udf"),
+                               QStringLiteral("iso9660")};
     m_fsType->addItems(types);
-    const QString fs = existing.originalLine.isEmpty()
-                           ? (info.fsType.isEmpty() ? QStringLiteral("auto") : info.fsType)
-                           : existing.fsType;
+    QString fs = existing.originalLine.isEmpty()
+                      ? (info.fsType.isEmpty() ? QStringLiteral("auto") : info.fsType)
+                      : existing.fsType;
+    // blkid suele reportar "ntfs"; en kernels modernos el driver es ntfs3.
+    if (existing.originalLine.isEmpty() && fs.compare(QStringLiteral("ntfs"), Qt::CaseInsensitive) == 0)
+        fs = QStringLiteral("ntfs3");
     const int fsIdx = m_fsType->findText(fs);
     m_fsType->setCurrentIndex(fsIdx >= 0 ? fsIdx : 0);
     if (fsIdx < 0)
         m_fsType->setCurrentText(fs);
-    connect(m_fsType, &QComboBox::currentTextChanged, this, &FstabMountDialog::updatePreview);
+    connect(m_fsType, &QComboBox::currentTextChanged, this, [this](const QString &t) {
+        applyFsPreset(t);
+        updatePreview();
+    });
     form->addRow(QStringLiteral("Sistema"), m_fsType);
 
     m_options = new QLineEdit(existing.originalLine.isEmpty() ? QStringLiteral("defaults,nofail")
                                                               : existing.options,
                               this);
-    m_options->setPlaceholderText(QStringLiteral("defaults,nofail"));
+    m_options->setPlaceholderText(QStringLiteral("defaults,nofail,uid=1000,gid=1000"));
     connect(m_options, &QLineEdit::textChanged, this, &FstabMountDialog::updatePreview);
     form->addRow(QStringLiteral("Opciones"), m_options);
+
+    m_fsHint = new QLabel(this);
+    m_fsHint->setObjectName(QStringLiteral("fstabHint"));
+    m_fsHint->setWordWrap(true);
+    m_fsHint->setVisible(false);
+    form->addRow(QString(), m_fsHint);
 
     auto *nums = new QHBoxLayout;
     nums->setSpacing(8);
@@ -320,14 +333,29 @@ FstabMountDialog::FstabMountDialog(const QString &device, const QString &label, 
     form->addRow(QStringLiteral("dump / pass"), nums);
     layout->addLayout(form);
 
-    auto *previewLabel = new QLabel(QStringLiteral("Línea en /etc/fstab"), this);
+    auto *previewRow = new QHBoxLayout;
+    previewRow->setSpacing(6);
+    auto *previewLabel = new QLabel(QStringLiteral("Línea en /etc/fstab (editable, tuning manual)"), this);
     previewLabel->setObjectName(QStringLiteral("fstabHint"));
     layout->addWidget(previewLabel);
-    m_preview = new QLabel(this);
-    m_preview->setObjectName(QStringLiteral("fstabPreview"));
-    m_preview->setWordWrap(true);
-    m_preview->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(m_preview);
+    m_line = new QLineEdit(this);
+    m_line->setObjectName(QStringLiteral("fstabPreview"));
+    m_line->setPlaceholderText(QStringLiteral("UUID=...  /mnt/...  ntfs3  defaults,nofail  0 0"));
+    QFont mono = m_line->font();
+    mono.setFamily(QStringLiteral("monospace"));
+    m_line->setFont(mono);
+    connect(m_line, &QLineEdit::textEdited, this, [this]() { m_manualLine = true; });
+    previewRow->addWidget(m_line, 1);
+    auto *resetLine = new QToolButton(this);
+    resetLine->setText(QStringLiteral("↺"));
+    resetLine->setToolTip(QStringLiteral("Regenerar la línea desde los campos"));
+    resetLine->setFixedWidth(32);
+    connect(resetLine, &QToolButton::clicked, this, [this]() {
+        m_manualLine = false;
+        updatePreview();
+    });
+    previewRow->addWidget(resetLine);
+    layout->addLayout(previewRow);
 
     m_error = new QLabel(this);
     m_error->setObjectName(QStringLiteral("fstabError"));
@@ -349,8 +377,12 @@ FstabMountDialog::FstabMountDialog(const QString &device, const QString &label, 
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     layout->addWidget(buttons);
 
+    applyFsPreset(m_fsType->currentText());
+    // No pisar opciones de una entrada existente con presets.
+    if (!existing.originalLine.isEmpty())
+        m_options->setText(existing.options);
     updatePreview();
-    resize(520, sizeHint().height());
+    resize(560, sizeHint().height());
 }
 
 FstabEntry FstabMountDialog::entry() const
@@ -368,39 +400,68 @@ FstabEntry FstabMountDialog::entry() const
     return e;
 }
 
+void FstabMountDialog::applyFsPreset(const QString &fsType)
+{
+    const QString t = fsType.trimmed().toLower();
+    const QString cur = m_options->text().trimmed();
+    const bool generic = cur.isEmpty() || cur == QStringLiteral("defaults") || cur == QStringLiteral("defaults,nofail");
+
+    if (t == QLatin1String("ntfs3")) {
+        if (generic)
+            m_options->setText(QStringLiteral("defaults,nofail,uid=1000,gid=1000,dmask=022,fmask=133"));
+        m_fsHint->setText(QStringLiteral("ntfs3: driver NTFS del kernel (rápido, recomendado). Opciones útiles: uid/gid, umask/dmask/fmask, windows_names, prealloc, force."));
+        m_fsHint->setVisible(true);
+    } else if (t == QLatin1String("ntfs-3g") || t == QLatin1String("ntfs")) {
+        if (generic)
+            m_options->setText(QStringLiteral("defaults,nofail,uid=1000,gid=1000,dmask=022,fmask=133,big_writes"));
+        m_fsHint->setText(QStringLiteral("ntfs-3g: driver FUSE (compatibilidad máxima; requiere paquete ntfs-3g). Opciones útiles: uid/gid, umask/dmask/fmask, permissions, windows_names, big_writes, locale=."));
+        m_fsHint->setVisible(true);
+    } else {
+        m_fsHint->setVisible(false);
+    }
+}
+
 void FstabMountDialog::updatePreview()
 {
-    m_preview->setText(formatLine(entry()));
+    if (m_manualLine)
+        return;
+    m_line->setText(formatLine(entry()));
 }
 
 bool FstabMountDialog::validate(QString *error) const
 {
     const FstabEntry e = entry();
+    const QString rawLine = m_line ? m_line->text().trimmed() : QString();
+    const bool useLine = m_manualLine && !rawLine.isEmpty();
+    const FstabEntry v = useLine ? parseFstabLine(rawLine) : e;
+    const QString lineToCheck = useLine ? rawLine : formatLine(e);
     auto fail = [&](const QString &msg) {
         if (error)
             *error = msg;
         return false;
     };
-    if (e.source.isEmpty())
+
+    if (v.source.isEmpty())
         return fail(QStringLiteral("Elegí el dispositivo o UUID."));
-    if (!e.mountPoint.startsWith(QLatin1Char('/')) || e.mountPoint == QStringLiteral("/"))
+    if (!v.mountPoint.startsWith(QLatin1Char('/')) || v.mountPoint == QStringLiteral("/"))
         return fail(QStringLiteral("El punto de montaje debe ser una ruta absoluta (p. ej. /mnt/datos)."));
-    if (e.mountPoint.contains(QRegularExpression(QStringLiteral("[\\s#]"))))
+    if (v.mountPoint.contains(QRegularExpression(QStringLiteral("[\\s#]"))))
         return fail(QStringLiteral("El punto de montaje no puede contener espacios ni «#» (usá \\040 en fstab)."));
-    if (e.fsType.isEmpty() || e.fsType.contains(QRegularExpression(QStringLiteral("\\s"))))
+    if (v.fsType.isEmpty() || v.fsType.contains(QRegularExpression(QStringLiteral("\\s"))))
         return fail(QStringLiteral("El sistema de archivos no es válido."));
-    if (e.options.isEmpty() || e.options.contains(QRegularExpression(QStringLiteral("\\s"))))
+    if (v.options.isEmpty() || v.options.contains(QRegularExpression(QStringLiteral("\\s"))))
         return fail(QStringLiteral("Las opciones no pueden estar vacías ni tener espacios."));
 
-    const QString line = formatLine(e);
     for (const QString &raw : fstabLines()) {
         const QString t = raw.trimmed();
         if (t.isEmpty() || t.startsWith(QLatin1Char('#')))
             continue;
-        if (t == line)
+        if (!m_originalLine.isEmpty() && t == m_originalLine.trimmed())
+            continue;
+        if (t == lineToCheck)
             continue;
         const QStringList f = t.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
-        if (f.size() >= 2 && (f.at(0) == e.source || f.at(1) == e.mountPoint))
+        if (f.size() >= 2 && (f.at(0) == v.source || f.at(1) == v.mountPoint))
             return fail(QStringLiteral("Ya existe otra entrada en /etc/fstab para este dispositivo o punto de montaje:\n%1").arg(t));
     }
     return true;
@@ -511,7 +572,23 @@ void FstabMountDialog::accept()
         return;
     }
     m_error->setVisible(false);
-    if (!applyEntry(entry(), mountNow(), &error, &warning)) {
+
+    FstabEntry e = entry();
+    const QString line = m_line ? m_line->text().trimmed() : QString();
+    if (m_manualLine && !line.isEmpty()) {
+        const FstabEntry parsed = parseFstabLine(line);
+        if (!parsed.source.isEmpty() && !parsed.mountPoint.isEmpty()) {
+            e.source = parsed.source;
+            e.mountPoint = parsed.mountPoint;
+            e.fsType = parsed.fsType;
+            e.options = parsed.options;
+            e.dump = parsed.dump;
+            e.pass = parsed.pass;
+        }
+    }
+    e.originalLine = m_originalLine;
+
+    if (!applyEntry(e, mountNow(), &error, &warning)) {
         m_error->setText(error);
         m_error->setVisible(true);
         return;

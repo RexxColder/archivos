@@ -8,6 +8,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QSpinBox;
+class QToolButton;
 
 // Diálogo para agregar o editar una entrada de auto-montaje en /etc/fstab
 // desde el menú contextual de una partición sin montar.
@@ -41,9 +42,11 @@ protected:
 
 private:
     void updatePreview();
+    void applyFsPreset(const QString &fsType);
 
     QString m_device;
     QString m_originalLine;
+    bool m_manualLine = false;
     QComboBox *m_source = nullptr;
     QLineEdit *m_mountPoint = nullptr;
     QComboBox *m_fsType = nullptr;
@@ -51,8 +54,9 @@ private:
     QSpinBox *m_dump = nullptr;
     QSpinBox *m_pass = nullptr;
     QCheckBox *m_mountNow = nullptr;
-    QLabel *m_preview = nullptr;
+    QLineEdit *m_line = nullptr;
     QLabel *m_error = nullptr;
+    QLabel *m_fsHint = nullptr;
 };
 
 QString formatFstabLine(const FstabEntry &e);

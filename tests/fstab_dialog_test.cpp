@@ -73,9 +73,18 @@ int main(int argc, char **argv)
     check(initial.mountPoint.startsWith(QStringLiteral("/mnt/")), "sugiere /mnt/...");
     check(initial.options == QStringLiteral("defaults,nofail"), "opciones por defecto");
     check(initial.fsType == QStringLiteral("auto"), "fsType auto si no se detecta");
-    const auto *preview = dlg.findChild<QLabel *>(QStringLiteral("fstabPreview"));
+    const auto *preview = dlg.findChild<QLineEdit *>(QStringLiteral("fstabPreview"));
     check(preview != nullptr && preview->text().contains(QStringLiteral("/mnt/")),
-          "preview muestra la línea");
+          "preview editable muestra la línea");
+
+    // NTFS: debe ofrecer ntfs3 y ntfs-3g.
+    const auto combos = dlg.findChildren<QComboBox *>();
+    bool hasNtfs3 = false, hasNtfs3g = false;
+    for (auto *cb : combos) {
+        if (cb->findText(QStringLiteral("ntfs3")) >= 0) hasNtfs3 = true;
+        if (cb->findText(QStringLiteral("ntfs-3g")) >= 0) hasNtfs3g = true;
+    }
+    check(hasNtfs3 && hasNtfs3g, "lista de FS incluye ntfs3 y ntfs-3g");
 
     QString err, warn;
     check(FstabMountDialog::applyEntry(initial, false, &err, &warn), "applyEntry alta sin error: " + err);
