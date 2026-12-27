@@ -21,41 +21,29 @@
 
 namespace {
 
-// Ícono de la app: reutiliza el mismo ícono que KDE le asigna a Dolphin en el
-// tema activo (org.kde.dolphin), así muta con los temas de íconos igual que
-// Dolphin. Si no se encuentra, prueba system-file-manager y por último el SVG propio.
-QIcon themedAppIcon()
+// Ícono propio de la app (misma carpeta naranja del menú y la ventana),
+// instalado en hicolor como org.rexx.archivos. El SVG embebido garantiza que
+// siempre se vea nítido aunque el tema de íconos no tenga entradas instaladas.
+QIcon appIcon()
 {
+    const QIcon own(QStringLiteral(":/icons/app.svg"));
+    if (!own.isNull() && !own.pixmap(64).isNull())
+        return own;
     QStringList paths = QIcon::themeSearchPaths();
     const QString home = QDir::homePath();
-    const QStringList extra = {
-        home + QStringLiteral("/.icons"),
-        home + QStringLiteral("/.local/share/icons"),
-        QStringLiteral("/usr/share/icons"),
-        QStringLiteral("/usr/local/share/icons"),
-    };
-    for (const QString &d : extra) {
+    for (const QString &d : {
+             home + QStringLiteral("/.icons"),
+             home + QStringLiteral("/.local/share/icons"),
+             QStringLiteral("/usr/share/icons"),
+             QStringLiteral("/usr/local/share/icons"),
+         }) {
         if (!paths.contains(d))
             paths << d;
     }
     QIcon::setThemeSearchPaths(paths);
-    const QString kdeTheme = KSharedConfig::openConfig(QStringLiteral("kdeglobals"))
-                                 ->group(QStringLiteral("Icons"))
-                                 .readEntry(QStringLiteral("Theme"), QString());
-    if (!kdeTheme.isEmpty() && QIcon::themeName() != kdeTheme)
-        QIcon::setThemeName(kdeTheme);
-
-    auto tryTheme = [](const QString &name) -> QIcon {
-        const QIcon ic = QIcon::fromTheme(name);
-        if (!ic.isNull() && !ic.pixmap(64).isNull())
-            return ic;
-        return QIcon();
-    };
-    QIcon icon = tryTheme(QStringLiteral("org.kde.dolphin"));
+    QIcon icon = QIcon::fromTheme(QStringLiteral("org.rexx.archivos"));
     if (icon.isNull())
-        icon = tryTheme(QStringLiteral("system-file-manager"));
-    if (icon.isNull())
-        icon = QIcon(QStringLiteral(":/icons/app.svg"));
+        icon = QIcon::fromTheme(QStringLiteral("system-file-manager"));
     return icon;
 }
 
@@ -93,10 +81,10 @@ int main(int argc, char **argv)
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("archivos"));
     QApplication::setApplicationDisplayName(QStringLiteral("Archivos"));
-    QApplication::setApplicationVersion(QStringLiteral("1.0.0"));
+    QApplication::setApplicationVersion(QStringLiteral("1.1.0"));
     QApplication::setOrganizationName(QStringLiteral("rexx"));
     QApplication::setDesktopFileName(QStringLiteral("org.rexx.archivos"));
-    QApplication::setWindowIcon(themedAppIcon());
+    QApplication::setWindowIcon(appIcon());
     if (auto *fusion = QStyleFactory::create(QStringLiteral("Fusion")))
         QApplication::setStyle(fusion);
     QFont af(QStringLiteral("Noto Sans"));

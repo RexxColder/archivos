@@ -10,11 +10,24 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-BIN="${ARCHIVOS_BIN:-$ROOT/build/archivos}"
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+ICON_ROOT="$DATA_HOME/icons/hicolor"
+ICON_SCALABLE="$ICON_ROOT/scalable/apps"
+ICON_256="$ICON_ROOT/256x256/apps"
+ICON_128="$ICON_ROOT/128x128/apps"
 APP_DIR="$DATA_HOME/applications"
 DBUS_DIR="$DATA_HOME/dbus-1/services"
 UNIT_DIR="$HOME/.config/systemd/user"
+if [ -n "${ARCHIVOS_BIN:-}" ]; then
+    BIN="$ARCHIVOS_BIN"
+elif [ -x "$ROOT/build/archivos" ]; then
+    BIN="$ROOT/build/archivos"
+elif [ -x "$ROOT/bin/archivos" ]; then
+    # Bundle binario del release: los tres ejecutables conviven en bin/.
+    BIN="$ROOT/bin/archivos"
+else
+    BIN="$ROOT/build/archivos"
+fi
 SET_DEFAULT=0
 UNINSTALL=0
 
@@ -36,12 +49,16 @@ done
 if [ "$UNINSTALL" = "1" ]; then
     rm -f "$APP_DIR/org.rexx.archivos.desktop" \
           "$DBUS_DIR/org.freedesktop.FileManager1.service" \
-          "$UNIT_DIR/plasma-dolphin.service"
+          "$UNIT_DIR/plasma-dolphin.service" \
+          "$ICON_SCALABLE/org.rexx.archivos.svg" \
+          "$ICON_256/org.rexx.archivos.png" \
+          "$ICON_128/org.rexx.archivos.png"
     if command -v xdg-mime >/dev/null 2>&1; then
         xdg-mime default org.kde.dolphin.desktop inode/directory || true
     fi
     command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
     command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+    command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$ICON_ROOT" >/dev/null 2>&1 || true
     command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload || true
     echo "Archivos desinstalado del usuario (Dolphin vuelve a ser el gestor por defecto)."
     exit 0
@@ -53,7 +70,16 @@ if [ ! -x "$BIN" ]; then
     exit 1
 fi
 
-mkdir -p "$APP_DIR" "$DBUS_DIR" "$UNIT_DIR"
+mkdir -p "$APP_DIR" "$DBUS_DIR" "$UNIT_DIR" "$ICON_SCALABLE" "$ICON_256" "$ICON_128"
+if [ -f "$ROOT/resources/icons/app.svg" ]; then
+    install -m 0644 "$ROOT/resources/icons/app.svg" "$ICON_SCALABLE/org.rexx.archivos.svg"
+fi
+if [ -f "$ROOT/resources/icons/app-256.png" ]; then
+    install -m 0644 "$ROOT/resources/icons/app-256.png" "$ICON_256/org.rexx.archivos.png"
+fi
+if [ -f "$ROOT/resources/icons/app-128.png" ]; then
+    install -m 0644 "$ROOT/resources/icons/app-128.png" "$ICON_128/org.rexx.archivos.png"
+fi
 
 # Las plantillas usan el nombre `archivos`; se reemplaza por la ruta real $BIN.
 for pair in \
@@ -69,12 +95,14 @@ done
 chmod 644 "$APP_DIR/org.rexx.archivos.desktop" "$DBUS_DIR/org.freedesktop.FileManager1.service" "$UNIT_DIR/plasma-dolphin.service"
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APP_DIR" >/dev/null 2>&1 || true
 command -v kbuildsycoca6 >/dev/null 2>&1 && kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$ICON_ROOT" >/dev/null 2>&1 || true
 command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload || true
 
 echo "Instalado:"
 echo "  $APP_DIR/org.rexx.archivos.desktop"
 echo "  $DBUS_DIR/org.freedesktop.FileManager1.service"
 echo "  $UNIT_DIR/plasma-dolphin.service"
+echo "  $ICON_SCALABLE/org.rexx.archivos.svg (+ PNG 256/128)"
 
 if [ "$SET_DEFAULT" = "1" ]; then
     if command -v xdg-mime >/dev/null 2>&1; then

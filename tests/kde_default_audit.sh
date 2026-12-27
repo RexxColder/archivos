@@ -62,7 +62,7 @@ if [ ! -s "$TMP/dfv.log" ]; then ok "desktop-file-validate sin warnings"; else
 fi
 get_key() { grep -m1 "^$1=" "$DESKTOP_SRC" | cut -d= -f2-; }
 check "Type=Application" test "$(get_key Type)" = "Application"
-check "Icon=org.kde.dolphin (igual que Dolphin)" test "$(get_key Icon)" = "org.kde.dolphin"
+check "Icon=org.rexx.archivos (ícono propio)" test "$(get_key Icon)" = "org.rexx.archivos"
 exec_line="$(get_key Exec)"
 case "$exec_line" in *"%U"*|*"%u"*) ok "Exec acepta URLs (%U/%u)";; *) bad "Exec no incluye %U/%u";; esac
 case "$exec_line" in *"archivos"*) ok "plantilla Exec usa el nombre archivos";; *) bad "plantilla Exec no usa archivos";; esac
@@ -90,6 +90,10 @@ if [ -f "$INST_DBUS" ]; then
 else
     bad "falta $INST_DBUS"
 fi
+ICON_PREFIX="$HOME/.local/share/icons/hicolor"
+check "ícono SVG propio instalado" test -f "$ICON_PREFIX/scalable/apps/org.rexx.archivos.svg"
+check "ícono PNG 256 instalado" test -f "$ICON_PREFIX/256x256/apps/org.rexx.archivos.png"
+check "ícono PNG 128 instalado" test -f "$ICON_PREFIX/128x128/apps/org.rexx.archivos.png"
 UNIT_SRC="$ROOT/resources/plasma-dolphin.service"
 UNIT_INST="$HOME/.config/systemd/user/plasma-dolphin.service"
 check "override systemd de usuario en el repo" test -f "$UNIT_SRC"

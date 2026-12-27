@@ -45,6 +45,7 @@
 
 #include "appsettings.h"
 #include "batchrenamedialog.h"
+#include "fstabmountdialog.h"
 #include "propertiesdialog.h"
 #include "roundedmenu.h"
 #include "transfermonitor.h"
@@ -358,6 +359,18 @@ void MainWindow::setupUi()
                     connect(mount, &QAction::triggered, this, [this, udi]() {
                         if (m_mounts)
                             m_mounts->mount(udi);
+                    });
+                }
+                if (!mounted && dev.startsWith(QStringLiteral("/dev/"))) {
+                    QAction *automount = menu.addAction(QIcon(iconPixmap(QStringLiteral("i-drive"), pal().accent, 16)),
+                                                        QStringLiteral("Agregar auto montaje…"));
+                    connect(automount, &QAction::triggered, this, [this, dev, label]() {
+                        FstabMountDialog dlg(dev, label, this);
+                        if (dlg.exec() == QDialog::Accepted) {
+                            QToolTip::showText(QCursor::pos(),
+                                               QStringLiteral("Auto-montaje guardado en /etc/fstab · %1").arg(dlg.entry().mountPoint),
+                                               this, QRect(), 5000);
+                        }
                     });
                 }
                 if (!udi.isEmpty()) {

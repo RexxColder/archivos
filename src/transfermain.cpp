@@ -163,54 +163,56 @@ QString displayUrl(const QUrl &url)
 QString appStyleSheet()
 {
     const Palette p = pal();
-    const QColor base = blendBgCard();
-    const QString card = over(p.card, base).name(QColor::HexRgb);
-    const QString line = over(p.line, base).name(QColor::HexRgb);
-    const QString lineStrong = over(p.lineStrong, base).name(QColor::HexRgb);
-    const QString text = opaque(p.text).name(QColor::HexRgb);
-    const QString dim = opaque(p.dim).name(QColor::HexRgb);
-    const QString accent = opaque(p.accent).name(QColor::HexRgb);
-    const QString hover = over(p.hover, base).name(QColor::HexRgb);
-    const QString danger = opaque(p.danger).name(QColor::HexRgb);
+    const QColor base = opaque(p.card);
+    auto col = [&](const QColor &c) { return over(c, base).name(QColor::HexRgb); };
+    const QString text = col(p.text);
+    const QString dim = col(p.dim);
+    const QString line = col(p.line);
+    const QString lineStrong = col(p.lineStrong);
+    const QString pill = col(p.pill);
+    const QString hover = col(p.hover);
+    const QString accent = col(p.accent);
+    const QString accentBg = col(p.accentBg);
     const QString accentText = isLight() ? QStringLiteral("#ffffff") : QStringLiteral("#101012");
     return QStringLiteral(
-               "QWidget#transferRoot { background: transparent; color: %1; }"
-               "QLabel { color: %1; background: transparent; }"
-               "QLabel#trTitle { font-size: 20px; font-weight: 600; }"
-               "QLabel#trDest { color: %2; font-size: 12px; }"
-               "QLabel#trDetail { color: %2; font-size: 12px; }"
-               "QLabel#trPct { font-size: 15px; font-weight: 600; }"
-               "QLabel#trStat { color: %1; font-size: 12px; }"
-               "QLabel#trRemaining { color: %1; font-size: 12px; font-weight: 600; }"
-               "QLabel#trSurface { background-color: rgba(255,255,255,0.03); border: 1px solid %3;"
-               " border-radius: 10px; padding: 10px 12px; color: %2; font-size: 12px; }"
-               "QToolButton { background: transparent; border: none; border-radius: 7px; color: %2;"
-               " font-size: 14px; padding: 0px; }"
-               "QToolButton:hover { background-color: %4; color: %1; }"
-               "QToolButton:pressed { background-color: %3; }"
-               "QToolButton#trExpand { font-size: 13px; }"
-               "QPushButton { background-color: rgba(255,255,255,0.05); color: %1; border: 1px solid %5;"
-               " border-radius: 9px; padding: 8px 22px; font-size: 13px; font-weight: 500; }"
-               "QPushButton:hover { background-color: %4; border-color: %6; }"
-               "QPushButton#trPrimary { background-color: %7; color: %8; border: 1px solid %7; font-weight: 600; }"
-               "QPushButton#trPrimary:hover { border-color: %1; }"
-               "QPushButton:disabled { color: %2; }"
-               "QFrame#trSep { background-color: %3; border: none; max-height: 1px; }")
-        .arg(text, dim, line, hover, lineStrong, accent, accent, accentText);
+               "QWidget#transferRoot { background-color: %1; color: %2; }"
+               "QLabel { color: %2; background: transparent; }"
+               "QLabel#trTitle { font-size: 15px; font-weight: 600; }"
+               "QLabel#trKey { color: %3; font-size: 10px; font-weight: 600; }"
+               "QLabel#trPath { color: %2; font-size: 12px; }"
+               "QLabel#trPct { font-size: 17px; font-weight: 600; }"
+               "QLabel#trStat { color: %2; font-size: 13px; font-weight: 500; }"
+               "QLabel#trStatKey { color: %3; font-size: 10px; font-weight: 600; }"
+               "QLabel#trDetail { color: %3; font-size: 12px; }"
+               "QLabel#trRemaining { color: %3; font-size: 12px; }"
+               "QLabel#trSurface { background-color: %4; border: 1px solid %5; border-radius: 8px;"
+               " padding: 8px 10px; color: %3; font-size: 12px; }"
+               "QToolButton { background: transparent; border: none; border-radius: 7px; color: %3;"
+               " font-size: 13px; padding: 0px; }"
+               "QToolButton:hover { background-color: %6; color: %2; }"
+               "QToolButton:pressed { background-color: %5; }"
+               "QPushButton { background-color: %4; color: %2; border: 1px solid %7;"
+               " border-radius: 8px; padding: 8px 22px; font-size: 13px; font-weight: 500; }"
+               "QPushButton:hover { background-color: %6; border-color: %7; }"
+               "QPushButton#trPrimary { background-color: %8; color: %9; border: 1px solid %8; font-weight: 600; }"
+               "QPushButton#trPrimary:hover { border-color: %2; }"
+               "QPushButton:disabled { color: %3; }"
+               "QFrame#trSep { background-color: %5; border: none; max-height: 1px; }"
+               "QFrame#trTile { background-color: %4; border: 1px solid %5; border-radius: 8px; }")
+        .arg(base.name(QColor::HexRgb), text, dim, pill, line, hover, lineStrong, accent, accentText);
 }
 
-// Gráfico de velocidad + progreso (estilo Windows 11): área/curva de velocidad
-// en vivo dentro de una barra redondeada, con relleno de progreso y shimmer
-// indeterminado cuando KIO todavía no informa el total.
+// Gráfico de velocidad y barra de progreso, plano (sin gradientes ni glow):
+// una sola línea de acento sobre superficie sólida + barra inferior de progreso.
 class SpeedGraph : public QWidget
 {
 public:
     explicit SpeedGraph(QWidget *parent = nullptr)
         : QWidget(parent)
     {
-        setMinimumHeight(62);
+        setMinimumHeight(66);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setFixedHeight(64);
+        setFixedHeight(66);
         m_timer.setInterval(33);
         connect(&m_timer, &QTimer::timeout, this, [this]() {
             m_phase = std::fmod(m_phase + 0.022, 1.0);
@@ -273,82 +275,46 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         const Palette p = pal();
-        const QColor panelBase = blendBgCard();
-        const QColor trackSolid = over(isLight() ? p.pill : p.track, panelBase);
-        const QColor lineSolid = over(p.line, panelBase);
-        const QColor lineStrongSolid = over(p.lineStrong, panelBase);
+        const QColor base = opaque(p.card);
+        const QColor surface = over(isLight() ? p.pill : p.track, base);
+        const QColor lineSolid = over(p.line, base);
+        const QColor lineStrongSolid = over(p.lineStrong, base);
+        const QColor accent = opaque(m_finished && !m_ok ? (m_canceled ? p.dim : p.danger) : p.accent);
         QPainter g(this);
         g.setRenderHint(QPainter::Antialiasing, true);
         const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        const qreal radius = 11.0;
+        strokeRound(g, r, surface, lineSolid, 8);
+
         QPainterPath clip;
-        clip.addRoundedRect(r, radius, radius);
-
-        // Fondo del gráfico
-        QColor base = trackSolid;
-        base.setAlpha(isLight() ? 200 : 210);
-        g.fillPath(clip, base);
-
+        clip.addRoundedRect(r, 8, 8);
         g.save();
         g.setClipPath(clip);
         const qreal w = width();
         const qreal h = height();
-        const qreal baseline = h - 5.0;
-
-        const QColor accent = opaque(m_finished && !m_ok ? (m_canceled ? p.dim : p.danger) : p.accent);
+        const qreal baseline = h - 10.0;
+        const qreal top = 8.0;
 
         if (m_indeterminate && !m_finished) {
-            // Shimmer animado
-            const qreal bandW = w * 0.32;
+            const qreal bandW = w * 0.28;
             const qreal x = -bandW + (w + bandW) * m_phase;
-            QLinearGradient sh(x, 0, x + bandW, 0);
-            QColor a = accent;
-            a.setAlpha(0);
-            QColor b = accent;
-            b.setAlpha(105);
-            sh.setColorAt(0.0, a);
-            sh.setColorAt(0.5, b);
-            sh.setColorAt(1.0, a);
-            g.fillRect(QRectF(x, 0, bandW, h), sh);
-            g.restore();
-            g.setPen(QPen(lineStrongSolid, 1.0));
-            g.setBrush(Qt::NoBrush);
-            g.drawPath(clip);
-            return;
-        }
-
-        // Relleno de progreso (detrás del gráfico)
-        if (m_percent > 0) {
-            QColor fill = accent;
-            fill.setAlpha(30);
-            g.fillRect(QRectF(0, 0, w * m_percent / 100.0, h - 4), fill);
-        }
-
-        // Curva/área de velocidad
-        if (!m_speeds.isEmpty()) {
+            QColor band = accent;
+            band.setAlpha(42);
+            g.fillRect(QRectF(x, 0, bandW, baseline), band);
+        } else if (!m_speeds.isEmpty()) {
             const int n = m_speeds.size();
             qreal maxV = 1.0;
             for (qreal v : m_speeds)
                 maxV = qMax(maxV, v * 1.15);
-            const qreal top = 9.0;
             const qreal usableH = qMax<qreal>(8.0, baseline - top);
             QVector<QPointF> pts;
             pts.reserve(n);
             const bool finished = m_finished;
             for (int i = 0; i < n; ++i) {
-                qreal x;
-                if (finished) {
-                    x = (n == 1) ? 0.0 : (w * qreal(i) / qreal(n - 1));
-                } else {
-                    x = (n <= 1) ? 0.0 : (w * qreal(i) / qreal(kMaxSamples - 1));
-                }
-                qreal norm;
-                if (n == 1)
-                    norm = 0.58;
-                else
-                    norm = qBound<qreal>(0.05, m_speeds.at(i) / maxV, 1.0);
-                const qreal y = baseline - norm * usableH;
-                pts.append(QPointF(x, y));
+                const qreal x = (finished || n <= 1)
+                                    ? ((n == 1) ? 0.0 : (w * qreal(i) / qreal(n - 1)))
+                                    : (w * qreal(i) / qreal(kMaxSamples - 1));
+                const qreal norm = (n == 1) ? 0.58 : qBound<qreal>(0.06, m_speeds.at(i) / maxV, 1.0);
+                pts.append(QPointF(x, baseline - norm * usableH));
             }
             if (n == 1)
                 pts.append(QPointF(w, pts.first().y()));
@@ -357,23 +323,13 @@ protected:
             line.moveTo(pts.first());
             for (int i = 1; i < pts.size(); ++i)
                 line.lineTo(pts.at(i));
-
             QPainterPath area = line;
             area.lineTo(pts.last().x(), baseline);
             area.lineTo(pts.first().x(), baseline);
             area.closeSubpath();
-
-            QLinearGradient fillGrad(0, top, 0, baseline);
-            QColor topC = accent;
-            topC.setAlpha(150);
-            QColor midC = accent;
-            midC.setAlpha(65);
-            QColor botC = accent;
-            botC.setAlpha(8);
-            fillGrad.setColorAt(0.0, topC);
-            fillGrad.setColorAt(0.55, midC);
-            fillGrad.setColorAt(1.0, botC);
-            g.fillPath(area, fillGrad);
+            QColor areaColor = accent;
+            areaColor.setAlpha(38);
+            g.fillPath(area, areaColor);
 
             QPen linePen(accent);
             linePen.setWidthF(2.0);
@@ -383,21 +339,15 @@ protected:
             g.setBrush(Qt::NoBrush);
             g.drawPath(line);
         }
-
-        // Línea de progreso inferior (barra fina)
-        const QRectF bar(0, h - 4.0, w, 4.0);
-        QColor track = lineSolid;
-        track.setAlpha(170);
-        g.fillRect(bar, track);
-        if (m_percent > 0) {
-            const qreal bw = qMax<qreal>(6.0, w * m_percent / 100.0);
-            QLinearGradient bg(0, 0, w, 0);
-            bg.setColorAt(0.0, accent);
-            bg.setColorAt(1.0, accent.lighter(115));
-            g.fillRect(QRectF(0, h - 4.0, bw, 4.0), bg);
-        }
         g.restore();
 
+        // Barra de progreso inferior, sólida y plana
+        const QRectF bar(0, h - 7.0, w, 7.0);
+        g.fillRect(bar, lineSolid);
+        if (!m_indeterminate && m_percent > 0) {
+            const qreal bw = qMax<qreal>(6.0, w * m_percent / 100.0);
+            g.fillRect(QRectF(0, h - 7.0, bw, 7.0), accent);
+        }
         QColor border = m_finished && !m_ok ? opaque(p.danger) : lineStrongSolid;
         border.setAlpha(140);
         g.setPen(QPen(border, 1.0));
@@ -417,7 +367,7 @@ private:
     QTimer m_timer;
 };
 
-// Panel raíz translúcido con esquinas redondeadas, arrastre de ventana y blur.
+// Panel raíz plano con esquinas redondeadas y arrastre por el encabezado.
 class GlassPanel : public QWidget
 {
 public:
@@ -435,24 +385,7 @@ protected:
         QPainter g(this);
         g.setRenderHint(QPainter::Antialiasing, true);
         const QRectF r = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
-        QPainterPath path;
-        path.addRoundedRect(r, 16.0, 16.0);
-
-        QColor bg = blendBgCard();
-        const int alpha = currentStyle() == Style::Blur ? 212 : (isTranslucent() ? 220 : 236);
-        bg.setAlpha(alpha);
-        g.fillPath(path, bg);
-
-        QLinearGradient sheen(0, 0, 0, qMin<qreal>(height(), 90.0));
-        sheen.setColorAt(0.0, isLight() ? QColor(255, 255, 255, 90) : QColor(255, 255, 255, 20));
-        sheen.setColorAt(1.0, QColor(255, 255, 255, 0));
-        g.fillPath(path, sheen);
-
-        QColor border = over(p.lineStrong, blendBgCard());
-        border.setAlpha(isLight() ? 150 : 180);
-        g.setPen(QPen(border, 1.0));
-        g.setBrush(Qt::NoBrush);
-        g.drawPath(path);
+        strokeRound(g, r, opaque(p.card), over(p.lineStrong, opaque(p.card)), 12);
     }
 
     void mousePressEvent(QMouseEvent *event) override
@@ -852,73 +785,119 @@ public:
         panel->setStyleSheet(appStyleSheet());
         setCentralWidget(panel);
 
+        const Palette c = pal();
         auto *layout = new QVBoxLayout(panel);
-        layout->setContentsMargins(24, 18, 24, 18);
-        layout->setSpacing(8);
+        layout->setContentsMargins(20, 14, 20, 16);
+        layout->setSpacing(10);
 
-        // Header: título + botones (expandir, minimizar, cerrar)
+        // Encabezado: ícono propio + título + botones de ventana
         auto *header = new QHBoxLayout;
-        header->setSpacing(4);
+        header->setSpacing(6);
+        const QIcon appIco(QStringLiteral(":/icons/app.svg"));
+        auto *appBadge = new QLabel(panel);
+        if (!appIco.isNull())
+            appBadge->setPixmap(appIco.pixmap(18, 18));
+        header->addWidget(appBadge);
         m_title = new QLabel(QStringLiteral("Preparando transferencia…"), panel);
         m_title->setObjectName(QStringLiteral("trTitle"));
         header->addWidget(m_title, 1);
         auto *minBtn = new QToolButton(panel);
         minBtn->setText(QStringLiteral("—"));
         minBtn->setToolTip(QStringLiteral("Minimizar"));
-        minBtn->setFixedSize(28, 28);
+        minBtn->setFixedSize(26, 26);
         minBtn->setCursor(Qt::PointingHandCursor);
         connect(minBtn, &QToolButton::clicked, this, [this]() { showMinimized(); });
         header->addWidget(minBtn);
         auto *closeBtn = new QToolButton(panel);
         closeBtn->setText(QStringLiteral("✕"));
         closeBtn->setToolTip(QStringLiteral("Cerrar"));
-        closeBtn->setFixedSize(28, 28);
+        closeBtn->setFixedSize(26, 26);
         closeBtn->setCursor(Qt::PointingHandCursor);
         connect(closeBtn, &QToolButton::clicked, this, [this]() { close(); });
         header->addWidget(closeBtn);
         layout->addLayout(header);
 
-        // Origen y destino (compacto: una línea cada uno, elididos al medio)
-        m_originLabel = new QLabel(panel);
-        m_originLabel->setObjectName(QStringLiteral("trDest"));
-        m_originLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        layout->addWidget(m_originLabel);
-        m_compactDest = new QLabel(panel);
-        m_compactDest->setObjectName(QStringLiteral("trDest"));
-        m_compactDest->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        layout->addWidget(m_compactDest);
+        auto *sep = new QFrame(panel);
+        sep->setObjectName(QStringLiteral("trSep"));
+        sep->setFixedHeight(1);
+        layout->addWidget(sep);
 
-        // Gráfico de velocidad + progreso
+        // Origen y destino: filas limpias con clave, ícono y ruta elidida
+        auto addPathRow = [&](const QString &key, const QString &iconName, QLabel **out) -> QWidget * {
+            auto *row = new QWidget(panel);
+            auto *hl = new QHBoxLayout(row);
+            hl->setContentsMargins(0, 0, 0, 0);
+            hl->setSpacing(8);
+            auto *k = new QLabel(key, row);
+            k->setObjectName(QStringLiteral("trKey"));
+            k->setFixedWidth(26);
+            hl->addWidget(k);
+            auto *ico = new QLabel(row);
+            ico->setPixmap(iconPixmap(iconName, c.dim, 14));
+            hl->addWidget(ico);
+            auto *path = new QLabel(row);
+            path->setObjectName(QStringLiteral("trPath"));
+            path->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            hl->addWidget(path, 1);
+            *out = path;
+            return row;
+        };
+        m_originRow = addPathRow(QStringLiteral("DE"), QStringLiteral("i-folder"), &m_originLabel);
+        layout->addWidget(m_originRow);
+        m_destRow = addPathRow(QStringLiteral("A"), QStringLiteral("i-drive"), &m_compactDest);
+        layout->addWidget(m_destRow);
+
+        // Evolución de velocidad y progreso
         m_graph = new SpeedGraph(panel);
         layout->addWidget(m_graph);
 
-        // Fila de estadísticas: % | velocidad | ETA
-        auto *statsRow = new QHBoxLayout;
-        statsRow->setSpacing(10);
+        // Porcentaje + fichas de estadísticas (velocidad / ETA / restantes)
+        auto *pctRow = new QHBoxLayout;
+        pctRow->setContentsMargins(0, 0, 0, 0);
+        pctRow->addStretch(1);
         m_pct = new QLabel(QStringLiteral("0 %"), panel);
         m_pct->setObjectName(QStringLiteral("trPct"));
-        statsRow->addWidget(m_pct);
-        statsRow->addStretch(1);
-        m_speed = new QLabel(QString(), panel);
-        m_speed->setObjectName(QStringLiteral("trStat"));
-        statsRow->addWidget(m_speed);
-        m_eta = new QLabel(QStringLiteral("calculando…"), panel);
-        m_eta->setObjectName(QStringLiteral("trDest"));
-        statsRow->addWidget(m_eta);
-        layout->addLayout(statsRow);
+        pctRow->addWidget(m_pct);
+        layout->addLayout(pctRow);
 
-        // Archivos restantes y archivo actual (siempre visibles en modo compacto)
-        m_remaining = new QLabel(QStringLiteral("Quedan %1 elementos").arg(m_sources.size()), panel);
-        m_remaining->setObjectName(QStringLiteral("trRemaining"));
-        layout->addWidget(m_remaining);
+        auto addStatTile = [&](const QString &key, QLabel **out) -> QWidget * {
+            auto *tile = new QFrame(panel);
+            tile->setObjectName(QStringLiteral("trTile"));
+            auto *vl = new QVBoxLayout(tile);
+            vl->setContentsMargins(10, 7, 10, 7);
+            vl->setSpacing(2);
+            auto *k = new QLabel(key, tile);
+            k->setObjectName(QStringLiteral("trStatKey"));
+            vl->addWidget(k);
+            auto *v = new QLabel(QStringLiteral("—"), tile);
+            v->setObjectName(QStringLiteral("trStat"));
+            v->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+            vl->addWidget(v);
+            *out = v;
+            return tile;
+        };
+        auto *tiles = new QHBoxLayout;
+        tiles->setSpacing(8);
+        tiles->addWidget(addStatTile(QStringLiteral("VELOCIDAD"), &m_speed), 1);
+        tiles->addWidget(addStatTile(QStringLiteral("TIEMPO RESTANTE"), &m_eta), 1);
+        tiles->addWidget(addStatTile(QStringLiteral("ARCHIVOS"), &m_remaining), 1);
+        layout->addLayout(tiles);
+
+        // Archivo actual
+        auto *detailRow = new QHBoxLayout;
+        detailRow->setSpacing(8);
+        auto *fileIco = new QLabel(panel);
+        fileIco->setPixmap(iconPixmap(QStringLiteral("i-file"), c.dim, 14));
+        detailRow->addWidget(fileIco);
         m_currentFile = new QLabel(QStringLiteral("Archivo actual: —"), panel);
         m_currentFile->setObjectName(QStringLiteral("trDetail"));
         m_currentFile->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-        layout->addWidget(m_currentFile);
+        detailRow->addWidget(m_currentFile, 1);
+        layout->addLayout(detailRow);
 
         layout->addStretch(1);
 
-        // Botón principal (Cancelar / Cerrar)
+        // Pie: botón principal alineado a la derecha
         auto *footer = new QHBoxLayout;
         footer->addStretch(1);
         m_button = new QPushButton(QStringLiteral("Cancelar"), panel);
@@ -965,10 +944,6 @@ protected:
     void showEvent(QShowEvent *event) override
     {
         QMainWindow::showEvent(event);
-        QTimer::singleShot(0, this, [this]() {
-            if (QWindow *w = windowHandle())
-                KWindowEffects::enableBlurBehind(w, true);
-        });
     }
 
     void resizeEvent(QResizeEvent *event) override
@@ -990,7 +965,7 @@ protected:
 
 private:
     static constexpr int kWidth = 540;
-    static constexpr int kCompactHeight = 316;
+    static constexpr int kCompactHeight = 348;
 
 
     static QString originSummary(const QList<QUrl> &sources)
@@ -1017,7 +992,7 @@ private:
     {
         if (!m_compactDest)
             return;
-        const int avail = qMax(80, width() - 48);
+        const int avail = qMax(80, width() - 108);
         if (m_originLabel && !m_originFull.isEmpty()) {
             m_originLabel->setText(m_originLabel->fontMetrics().elidedText(m_originFull, Qt::ElideMiddle, avail));
             m_originLabel->setToolTip(m_originFull);
@@ -1079,7 +1054,7 @@ private:
         m_title->setText(opTitle(info.type, items, false, false, false));
         setWindowTitle(m_title->text() + QStringLiteral(" — Archivos"));
         const bool destructive = info.type == TransferInfo::Type::Delete || info.type == TransferInfo::Type::Trash;
-        m_compactDest->setVisible(!destructive);
+        m_destRow->setVisible(!destructive);
         m_destString = destructive ? QString() : displayUrl(info.destination);
         m_compactDestFull = destructive ? QString() : QStringLiteral("A: %1").arg(m_destString);
         m_originFull = QStringLiteral("De: %1").arg(originSummary(m_sources));
@@ -1203,6 +1178,8 @@ private:
     QString m_errorText;
 
     QLabel *m_title = nullptr;
+    QWidget *m_originRow = nullptr;
+    QWidget *m_destRow = nullptr;
     QLabel *m_originLabel = nullptr;
     QLabel *m_compactDest = nullptr;
     QLabel *m_pct = nullptr;
@@ -1231,6 +1208,7 @@ int main(int argc, char **argv)
     QApplication::setApplicationName(QStringLiteral("archivos"));
     QApplication::setApplicationDisplayName(QStringLiteral("Archivos"));
     QApplication::setDesktopFileName(QStringLiteral("org.rexx.archivos"));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/icons/app.svg")));
 
     QString op;
     QString destArg;

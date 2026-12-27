@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(archivos VERSION 1.0.0 LANGUAGES CXX)
+project(archivos VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,7 @@ qt_add_executable(archivos
     src/optionspanel.cpp
     src/roundedmenu.cpp
     src/pinnededitdialog.cpp
+    src/fstabmountdialog.cpp
     src/folderview.cpp
     src/iconprovider.cpp
     src/mountmanager.cpp
@@ -84,6 +85,7 @@ add_executable(medios-virtuales-test
     src/dockbar.cpp
     src/optionspanel.cpp
     src/pinnededitdialog.cpp
+    src/fstabmountdialog.cpp
     src/roundedmenu.cpp
     src/folderview.cpp
     src/iconprovider.cpp
@@ -115,6 +117,20 @@ target_link_libraries(medios-virtuales-test PRIVATE
     KF6::Notifications
     KF6::IconThemes
     Qt6::Concurrent
+)
+
+# Prueba offscreen del diálogo de auto-montaje (edición de fstab con archivo temporal).
+add_executable(fstab-dialog-test
+    tests/fstab_dialog_test.cpp
+    src/fstabmountdialog.cpp
+    src/theme.cpp
+)
+target_include_directories(fstab-dialog-test PRIVATE src)
+target_link_libraries(fstab-dialog-test PRIVATE
+    Qt6::Widgets
+    Qt6::Svg
+    KF6::CoreAddons
+    KF6::ConfigCore
 )
 
 # Servidor FUSE3 propio de solo lectura para imágenes UDF (ECMA-167) sin

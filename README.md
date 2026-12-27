@@ -16,7 +16,7 @@ Archivos es un gestor de archivos ligero y rápido para Linux/KDE, con interfaz 
 | ![Menú contextual](docs/capturas/app-menu-contextual.png) **Menús contextuales** — redondeados, translúcidos y con blur | ![Opciones](docs/capturas/app-opciones.png) **Opciones** — apariencia, opacidad y acento |
 | ![Opciones general](docs/capturas/app-opciones-general.png) **Opciones · General** — confirmaciones | ![Opciones vistas](docs/capturas/app-opciones-vistas.png) **Opciones · Vistas** — ocultos, orden, tamaño |
 | ![Propiedades](docs/capturas/app-propiedades.png) **Propiedades** — MIME, tamaño, fechas, permisos | ![Renombrado](docs/capturas/app-batch-rename.png) **Renombrado en lote** — patrón y vista previa |
-| ![Icono](docs/capturas/app-icono.png) **Ícono de la app** — el mismo que KDE le asigna a Dolphin en el tema activo | |
+| ![Icono](docs/capturas/app-icono.png) **Ícono de la app** — carpeta naranja propia (`org.rexx.archivos`), instalado en `hicolor` y embebido en la ventana | |
 
 Más capturas en [`docs/capturas/`](docs/capturas/): opciones (General/Vistas), propiedades, renombrado en lote.
 
@@ -25,14 +25,14 @@ Más capturas en [`docs/capturas/`](docs/capturas/): opciones (General/Vistas), 
 ### Navegación y vistas
 - **Este equipo** (Solid/UDisks2): discos, particiones, etiquetas, sistemas de archivos, tamaños y chips de montaje (incluye btrfs multi-montaje). Particiones **Sistema** (`/`) y **Boot** etiquetadas y destacadas. Particiones ocultables con persistencia (mostrar ocultas / desocultar / desocultar todas).
 - **Unidades externas**: USB reales, **MTP** (Solid `PortableMediaPlayer` → `mtp:/<dispositivo>` vía KIO) y Red, con tarjetas separadas. Auto-refresh por `Solid::DeviceNotifier`, sondeo MTP y al activar la ventana.
-- **Auto-montaje** con un clic en particiones desmontadas (`Solid::StorageAccess`, badge “Montando…”, apertura automática al montar).
+- **Auto-montaje** con un clic en particiones desmontadas (`Solid::StorageAccess`, badge “Montando…”, apertura automática al montar). Click derecho → **Agregar auto montaje…** abre un diálogo para editar `/etc/fstab` (UUID o `/dev`, punto de montaje, sistema de archivos, opciones, `dump/pass`, vista previa de la línea, validación y aplicación con `sudo -n`/`pkexec` + backup); si ya existe una entrada la precarga para editarla.
 - **Sidebar**: Papelera, **Pineados** (colapsable; anclar carpeta con clic derecho, editar nombre e ícono, reordenar arrastrando, quitar), **Acceso rápido** XDG (colapsable), **Este equipo** con unidades montadas y uso, **Medios virtuales** (ISOs montadas), resumen de capacidad y Opciones.
 - **Medios virtuales / ISOs**: doble clic o menú contextual sobre `.iso` → montaje en solo lectura con `fuseiso` (ISO9660/Joliet) o con el servidor FUSE3 propio `archivos-udffuse` para **UDF puro** (ECMA-167: `src/udffuse.cpp`). Desmontar con clic derecho; al cerrar la app se desmonta todo.
 - **Grilla de iconos**: multi-selección con click, Ctrl/Shift+click, **marquee con botón izquierdo** desde el fondo y **marquee con botón derecho** (al soltar abre el menú contextual del conjunto); Ctrl+A, Esc, flechas/Home/End/Enter; tamaños chico/mediano/grande; orden por Nombre/Tamaño/Fecha; “carpetas primero”; filtro en vivo; drag & drop; refresco con `KDirWatch`.
 - **Recientes** real (KRecentDocument) y **Papelera** unificada.
 
 ### Íconos y miniaturas
-- **Ícono de la app**: usa el mismo ícono del tema que KDE le asigna a Dolphin (`org.kde.dolphin`, leído de `kdeglobals [Icons] Theme`), así cambia con el tema de íconos; fallback a `system-file-manager` y a un SVG propio.
+- **Ícono de la app propio** (`org.rexx.archivos`): SVG `resources/icons/app.svg` + PNG 256/128 instalados en `~/.local/share/icons/hicolor/`, usado tanto en `.desktop` como en la ventana principal y la de transferencias; fallback a `system-file-manager`.
 - **Íconos Breeze sólidos** por tipo/MIME (carpetas llenas, PDF, ZIP, ejecutables, etc.), con `IconProvider` (`KF6::IconThemes`) y fallback propio.
 - **Miniaturas reales de fotos** (recorte cuadrado, caché por ruta+mtime+tamaño+tamaño/DPR).
 - **Carpetas con preview estilo Dolphin** mediante `KIO::PreviewJob` (`directorythumbnail`): fotos, videos y ejecutables en la composición de Dolphin; si KIO no puede generar preview se usa un fallback propio (documentos, subcarpetas).
@@ -41,7 +41,7 @@ Más capturas en [`docs/capturas/`](docs/capturas/): opciones (General/Vistas), 
 
 ### Operaciones de archivos
 - **Copiar / mover / pegar** con KIO y portapapeles sincronizado con el sistema (`text/uri-list`, GNOME, KDE cut selection).
-- **Ventana de transferencias independiente** (`archivos-transfer`, proceso separado, modo compacto): tipo de operación, origen (`De:`) y destino (`A:`), gráfico de velocidad/progreso estilo Windows 11, %, velocidad, ETA, archivos restantes, archivo actual, Cancelar/Cerrar; sin marco, redondeada, translúcida y con blur; arrastre por encabezado, minimizar/cerrar. Cerrar Archivos no cancela la transferencia.
+- **Ventana de transferencias independiente** (`archivos-transfer`, proceso separado, modo compacto): diseño plano acorde al explorador (fondo sólido, hairlines de 1 px, acento azul, sin glass ni gradientes), encabezado con ícono propio, filas `DE`/`A`, sparkline plano de velocidad + barra de progreso, fichas de velocidad/ETA/archivos restantes, archivo actual y botón Cancelar/Cerrar; arrastre por encabezado, minimizar/cerrar. Cerrar Archivos no cancela la transferencia.
 - **Eliminación con progreso** (`archivos-transfer --op delete|trash`): borrado permanente o envío a papelera en otro proceso, con conteo de archivos/bytes, restantes, archivo actual, velocidad/ETA y Cancelar; la ventana principal no se congela.
 - **Papelera** (`TrashManager`): spec freedesktop para el sistema y por volumen (`.Trash-$uid` / `.Trash/$uid`), Restaurar, Eliminar definitivamente, Vaciar, Sincronizar (detecta huérfanos sin borrarlos). Soporta volúmenes NTFS/fuseblk, FAT/exFAT (permisos sintéticos) y rutas con symlinks (p. ej. `~/Descargas` → otro disco).
 - **Menú contextual** propio (`RoundedMenu`): redondeado, translúcido con blur, ítems con acento, separadores; Abrir, Abrir con…, Copiar, Cortar, Pegar, Renombrar / Renombrar en lote, Copiar ubicación, Anclar a Pineados, Montar/Desmontar ISO, Mover a papelera, Eliminar, Propiedades, Crear carpeta, Seleccionar todo, Actualizar.
@@ -56,15 +56,15 @@ Más capturas en [`docs/capturas/`](docs/capturas/): opciones (General/Vistas), 
 ### Integración con KDE y XDG
 - **Gestor de archivos por defecto**: asociación `inode/directory` → `org.rexx.archivos.desktop`, argumentos `%U`, apertura de rutas, `file://`, `trash:/`, `recentlyused:/` y MTP.
 - **D-Bus `org.freedesktop.FileManager1`** (`--daemon`, `src/filemanager1.*`): `ShowFolders`, `ShowItems` (abre la carpeta y selecciona), `ShowItemProperties`, `SortOrderForUrl`; usado por navegadores, portal OpenURI y apps KDE para “Mostrar en carpeta”.
-- `.desktop` validado con `desktop-file-validate`, `Icon=org.kde.dolphin`, `InitialPreference=10`, `Categories=Qt;KDE;System;FileTools;FileManager;`, `Keywords`, `StartupWMClass`, `X-KDE-Shortcuts=Meta+E`.
-- Auditoría automática de toda la integración en [`tests/kde_default_audit.sh`](tests/kde_default_audit.sh) (54 checks).
+- `.desktop` validado con `desktop-file-validate`, `Icon=org.rexx.archivos`, `InitialPreference=10`, `Categories=Qt;KDE;System;FileTools;FileManager;`, `Keywords`, `StartupWMClass`, `X-KDE-Shortcuts=Meta+E`.
+- Auditoría automática de toda la integración en [`tests/kde_default_audit.sh`](tests/kde_default_audit.sh) (57 checks, incluye los 3 íconos instalados).
 
 ## Compilación
 
 ### Dependencias (Arch Linux)
 ```bash
 sudo pacman -S --needed base-devel cmake ninja pkgconf \
-  qt6-base qt6-svg kconfig kcoreaddons ksolid kio kwindowsystem \
+  qt6-base qt6-svg kconfig kcoreaddons solid kio kwindowsystem \
   knotifications kiconthemes breeze-icons kio-extras fuseiso fuse3
 ```
 - `kio-extras` aporta los thumbnailers de Dolphin (`directorythumbnail`, `windowsexethumbnail`, `imagethumbnail`); `ffmpegthumbs` es opcional para previews de video.
@@ -133,15 +133,17 @@ Acepta múltiples rutas o URLs (`file://`, `trash:/`, `recentlyused:/`, `mtp:/..
 Todas las pruebas son sin ventana (`QT_QPA_PLATFORM=offscreen`); no requieren escritorio visible.
 
 ```bash
-# Auditoría de integración KDE/Dolphin (54 checks; usa bus D-Bus y config aislados)
+# Auditoría de integración KDE/Dolphin (57 checks; usa bus D-Bus y config aislados)
 tests/kde_default_audit.sh
 
 # Pruebas de integración (requieren compilar los targets de test)
-cmake --build build --target medios-virtuales-test iso-manager-test -j
+cmake --build build --target medios-virtuales-test iso-manager-test fstab-dialog-test -j
 env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen ./build/medios-virtuales-test
+env -u WAYLAND_DISPLAY -u DISPLAY QT_QPA_PLATFORM=offscreen ./build/fstab-dialog-test
 env -u WAYLAND_DISPLAY -u DISPLAY ./build/iso-manager-test
 ```
 - `medios-virtuales-test`: 57 checks de “Medios virtuales” + sidebar/StorageTree + MainWindow.
+- `fstab-dialog-test`: 20 checks del diálogo de auto-montaje (formato, alta, edición, validación; usa `ARCHIVOS_FSTAB` temporal, no toca `/etc/fstab`).
 - `iso-manager-test`: 108 checks de `IsoManager` (montaje/desmontaje con `fuseiso`, limpieza de huérfanos, señales, permisos de solo lectura). Los tests generan sus propias imágenes ISO9660 sintéticas (`tests/miniiso.h`), así que no dependen de ISOs ni datos externos; requieren `fuseiso` y `/dev/fuse` disponibles.
 - `kde_default_audit.sh`: `.desktop`, MIME por defecto, `xdg-open`, D-Bus `FileManager1`, activación por `.service` de usuario, CLI/URLs y `--select`.
 
@@ -161,6 +163,7 @@ src/
   isomanager.*              Montaje/desmontaje de ISOs (fuseiso + archivos-udffuse)
   udffuse.cpp               Servidor FUSE3 de solo lectura para UDF (ECMA-167)
   mountmanager.*            Auto-montaje Solid
+  fstabmountdialog.*        Diálogo de auto-montaje persistente (/etc/fstab)
   transferengine.*          Motor KIO de copia/movimiento y portapapeles
   transfermain.cpp          Ventana compacta archivos-transfer (copiar/mover/eliminar/papelera)
   transfermonitor.*         Monitor overlay histórico (TransferEngine)

@@ -6,6 +6,13 @@ Template aprobado en estructura: **árbol "Este Equipo" como panel principal + g
 
 ---
 
+### Icono propio, ventana de transferencias plana y auto-montaje en fstab (27/12/2026)
+
+- **Ícono propio (`org.rexx.archivos`)**: se dejó de reutilizar `org.kde.dolphin` (leído de `kdeglobals`) en `.desktop` y en `QApplication::setWindowIcon`. Ahora `resources/icons/app.svg` (carpeta naranja) se usa directamente en la ventana principal y en `archivos-transfer`, y `scripts/install-user.sh` instala SVG + PNG 256/128 en `~/.local/share/icons/hicolor/` con `gtk-update-icon-cache`. `tests/kde_default_audit.sh` pasó de 54 a 57 checks verificando `Icon=org.rexx.archivos` y los tres archivos de icono.
+- **Rediseño plano de `archivos-transfer`** (`src/transfermain.cpp`): se eliminaron `GlassPanel` translúcido con sheen, blur de KWin y gradientes del `SpeedGraph`. Nuevo panel sólido `pal().card` con borde `lineStrong` (radio 12), encabezado con ícono propio + hairline, filas `DE`/`A` con ícono y ruta elidida, sparkline plano (una sola línea de acento + barra inferior de 7 px), porcentaje en grande y tres fichas planas (Velocidad / Tiempo restante / Archivos), fila de archivo actual y botón Cancelar/Cerrar; mismo comportamiento de cancelación, `--screenshot`, `--auto-close`, `delete` y `trash`.
+- **Auto-montaje persistente desde el menú contextual** (`src/fstabmountdialog.*`, `src/mainwindow.cpp`): click derecho sobre una partición sin montar agrega **Agregar auto montaje…** (además de Montar/Desmontar/Ocultar). Abre un diálogo plano que detecta UUID/FSTYPE/label con `lsblk`/`blkid`, sugiere `/mnt/<etiqueta>`, precarga una entrada existente en `/etc/fstab` si la hay, permite editar dispositivo (UUID o `/dev`), punto de montaje (con selector de carpeta), sistema de archivos, opciones, `dump`/`pass`, muestra vista previa de la línea y valida rutas/duplicados. Al guardar escribe con `sudo -n` (o `pkexec`), hace backup `/etc/fstab.bak-archivos-*`, crea el directorio y monta si se pidió. `ARCHIVOS_FSTAB` permite probar sin tocar `/etc/fstab`; `fstab-dialog-test` 20/20 OK.
+- **Verificación**: build completo con CMake/Ninja; `fstab-dialog-test` 20/20, `medios-virtuales-test` 57/57, `iso-manager-test` 108/108, auditoría KDE 57/57; captura `--screenshot` de `archivos-transfer` sin errores.
+
 ## 1. Qué hace Dolphin para KDE (inventario de referencia)
 
 Dolphin es el gestor de archivos oficial de KDE Plasma, pero **no implementa casi nada de acceso a archivos por su cuenta**: es una interfaz Qt/KF6 apoyada en el ecosistema KDE.
