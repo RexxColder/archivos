@@ -43,6 +43,8 @@ protected:
 private:
     void updatePreview();
     void applyFsPreset(const QString &fsType);
+    void updateNtfs3gWarning();
+    void installNtfs3g();
 
     QString m_device;
     QString m_originalLine;
@@ -57,6 +59,7 @@ private:
     QLineEdit *m_line = nullptr;
     QLabel *m_error = nullptr;
     QLabel *m_fsHint = nullptr;
+    QPushButton *m_installNtfs3g = nullptr;
 };
 
 QString formatFstabLine(const FstabEntry &e);

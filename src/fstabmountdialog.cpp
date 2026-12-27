@@ -17,6 +17,7 @@
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QSpinBox>
+#include <QStandardPaths>
 #include <QTemporaryFile>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -156,6 +157,28 @@ FstabEntry findExistingEntry(const QString &uuid, const QString &dev, const QStr
         if ((!uuidKey.isEmpty() && f.at(0) == uuidKey) || f.at(0) == dev || f.at(1) == suggested)
             return parseFstabLine(t);
     }
+    return {};
+}
+
+bool ntfs3gAvailable()
+{
+    return QFileInfo::exists(QStringLiteral("/usr/bin/ntfs-3g"))
+        || QFileInfo::exists(QStringLiteral("/usr/sbin/mount.ntfs-3g"))
+        || QFileInfo::exists(QStringLiteral("/usr/bin/mount.ntfs-3g"))
+        || QFileInfo::exists(QStringLiteral("/sbin/mount.ntfs-3g"))
+        || !QStandardPaths::findExecutable(QStringLiteral("ntfs-3g")).isEmpty();
+}
+
+QString ntfs3gInstallCommand()
+{
+    if (QFileInfo::exists(QStringLiteral("/usr/bin/pacman")))
+        return QStringLiteral("pacman -S --needed --noconfirm ntfs-3g");
+    if (QFileInfo::exists(QStringLiteral("/usr/bin/apt-get")))
+        return QStringLiteral("apt-get update && apt-get install -y ntfs-3g");
+    if (QFileInfo::exists(QStringLiteral("/usr/bin/dnf")))
+        return QStringLiteral("dnf install -y ntfs-3g");
+    if (QFileInfo::exists(QStringLiteral("/usr/bin/zypper")))
+        return QStringLiteral("zypper --non-interactive install ntfs-3g");
     return {};
 }
 
@@ -314,6 +337,11 @@ FstabMountDialog::FstabMountDialog(const QString &device, const QString &label, 
     m_fsHint->setVisible(false);
     form->addRow(QString(), m_fsHint);
 
+    m_installNtfs3g = new QPushButton(QStringLiteral("Instalar ntfs-3g…"), this);
+    m_installNtfs3g->setVisible(false);
+    connect(m_installNtfs3g, &QPushButton::clicked, this, &FstabMountDialog::installNtfs3g);
+    form->addRow(QString(), m_installNtfs3g);
+
     auto *nums = new QHBoxLayout;
     nums->setSpacing(8);
     m_dump = new QSpinBox(this);
@@ -411,7 +439,7 @@ void FstabMountDialog::applyFsPreset(const QString &fsType)
             m_options->setText(QStringLiteral("defaults,nofail,uid=1000,gid=1000,dmask=022,fmask=133"));
         m_fsHint->setText(QStringLiteral("ntfs3: driver NTFS del kernel (rápido, recomendado). Opciones útiles: uid/gid, umask/dmask/fmask, windows_names, prealloc, force."));
         m_fsHint->setVisible(true);
-    } else if (t == QLatin1String("ntfs-3g") || t == QLatin1String("ntfs")) {
+    } else if (t == QLatin1String("ntfs-3g") || t == QLatin1String("lowntfs-3g")) {
         if (generic)
             m_options->setText(QStringLiteral("defaults,nofail,uid=1000,gid=1000,dmask=022,fmask=133,big_writes"));
         m_fsHint->setText(QStringLiteral("ntfs-3g: driver FUSE (compatibilidad máxima; requiere paquete ntfs-3g). Opciones útiles: uid/gid, umask/dmask/fmask, permissions, windows_names, big_writes, locale=."));
@@ -419,6 +447,7 @@ void FstabMountDialog::applyFsPreset(const QString &fsType)
     } else {
         m_fsHint->setVisible(false);
     }
+    updateNtfs3gWarning();
 }
 
 void FstabMountDialog::updatePreview()
@@ -426,6 +455,78 @@ void FstabMountDialog::updatePreview()
     if (m_manualLine)
         return;
     m_line->setText(formatLine(entry()));
+}
+
+void FstabMountDialog::updateNtfs3gWarning()
+{
+    const QString t = m_fsType ? m_fsType->currentText().trimmed().toLower() : QString();
+    const bool needs = (t == QLatin1String("ntfs-3g") || t == QLatin1String("lowntfs-3g"));
+    const bool missing = needs && !ntfs3gAvailable();
+    if (m_installNtfs3g) {
+        m_installNtfs3g->setVisible(missing);
+        m_installNtfs3g->setEnabled(missing);
+    }
+    if (missing && m_fsHint) {
+        m_fsHint->setText(QStringLiteral("ntfs-3g no está instalado: el montaje fallará con “tipo de sistema de archivos desconocido”. Instalalo o usá ntfs3 (kernel)."));
+        m_fsHint->setVisible(true);
+    }
+}
+
+void FstabMountDialog::installNtfs3g()
+{
+    const QString cmd = ntfs3gInstallCommand();
+    if (cmd.isEmpty()) {
+        QMessageBox::warning(this, QStringLiteral("Instalar ntfs-3g"),
+                             QStringLiteral("No se detectó un gestor de paquetes compatible. Instalá el paquete «ntfs-3g» manualmente."));
+        return;
+    }
+
+    const QString script = QStringLiteral("set -e\n%1\n").arg(cmd);
+    QStringList argv;
+    QProcess probe;
+    probe.start(QStringLiteral("sudo"), {QStringLiteral("-n"), QStringLiteral("-p"), QStringLiteral(""),
+                                         QStringLiteral("true")});
+    const bool passwordless = probe.waitForFinished(1500) && probe.exitCode() == 0;
+    if (passwordless)
+        argv << QStringLiteral("sudo") << QStringLiteral("-n") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+    else
+        argv << QStringLiteral("pkexec") << QStringLiteral("/bin/sh") << QStringLiteral("-c") << script;
+
+    if (m_installNtfs3g) {
+        m_installNtfs3g->setEnabled(false);
+        m_installNtfs3g->setText(QStringLiteral("Instalando…"));
+    }
+
+    QProcess proc;
+    proc.start(argv.first(), argv.mid(1));
+    if (!proc.waitForStarted(5000)) {
+        if (m_installNtfs3g) {
+            m_installNtfs3g->setEnabled(true);
+            m_installNtfs3g->setText(QStringLiteral("Instalar ntfs-3g…"));
+        }
+        QMessageBox::warning(this, QStringLiteral("Instalar ntfs-3g"),
+                             QStringLiteral("No se pudo iniciar %1.").arg(argv.first()));
+        return;
+    }
+    proc.waitForFinished(300000);
+    const QString errOut = QString::fromUtf8(proc.readAllStandardError()).trimmed();
+    const bool ok = proc.exitCode() == 0 && ntfs3gAvailable();
+
+    if (m_installNtfs3g) {
+        m_installNtfs3g->setText(ok ? QStringLiteral("ntfs-3g instalado") : QStringLiteral("Instalar ntfs-3g…"));
+        m_installNtfs3g->setEnabled(!ok);
+        m_installNtfs3g->setVisible(!ok);
+    }
+
+    if (ok) {
+        m_fsHint->setText(QStringLiteral("ntfs-3g instalado correctamente. Ya podés montar con este tipo."));
+        m_fsHint->setVisible(true);
+    } else {
+        QMessageBox::warning(this, QStringLiteral("Instalar ntfs-3g"),
+                             QStringLiteral("No se pudo instalar ntfs-3g (%1).\n%2")
+                                 .arg(argv.first(), errOut.isEmpty() ? QStringLiteral("error desconocido") : errOut.left(400)));
+        updateNtfs3gWarning();
+    }
 }
 
 bool FstabMountDialog::validate(QString *error) const
